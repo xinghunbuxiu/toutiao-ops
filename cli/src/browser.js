@@ -1,10 +1,7 @@
-import { chromium } from 'playwright-extra';
-import StealthPlugin from 'puppeteer-extra-plugin-stealth';
+import { chromium } from 'playwright';
 import { homedir } from 'os';
 import { join } from 'path';
 import { mkdirSync } from 'fs';
-
-chromium.use(StealthPlugin());
 
 const BASE_DIR = join(homedir(), '.toutiao-ops');
 const DEFAULT_ACCOUNT = 'default';
@@ -12,10 +9,8 @@ const DEFAULT_ACCOUNT = 'default';
 const DEFAULT_VIEWPORT = { width: 1440, height: 900 };
 
 const LAUNCH_ARGS = [
-  '--disable-blink-features=AutomationControlled',
   '--no-first-run',
   '--no-default-browser-check',
-  '--disable-infobars',
 ];
 
 /**
@@ -60,7 +55,6 @@ export async function launchBrowser(opts = {}) {
     locale: 'zh-CN',
     timezoneId: 'Asia/Shanghai',
     args: LAUNCH_ARGS,
-    ignoreDefaultArgs: ['--enable-automation'],
     permissions: [],
     geolocation: undefined,
   });

@@ -1,6 +1,6 @@
 # toutiao-ops — 今日头条运营技能包
 
-面向 AI Agent 的今日头条创作者平台全流程运营自动化技能包。让 Agent 完全代理人类完成头条号日常运营。
+面向 AI Agent 的今日头条创作者平台全流程运营自动化技能包。让 AI 协助完成头条号研究、创作和运营分析，所有公开发布与互动由用户确认。
 
 ## 项目定位
 
@@ -33,17 +33,16 @@
 
 | 操作类型 | 实现方式 | 原因 |
 |----------|----------|------|
-| 内容发布 | Playwright 浏览器自动化 | 模拟真人操作，避免被判定机器发布 |
-| 评论互动 | Playwright 浏览器自动化 | 避免直接 POST 触发风控 |
+| 内容发布 | Playwright 浏览器自动化 | 通过创作者平台界面操作，保存草稿或在人工确认后执行 |
+| 评论互动 | Playwright 浏览器自动化 | 公开回复和点赞必须经过人工确认 |
 | 数据读取 | 浏览器内 `fetch()` / API 拦截 | 复用浏览器 Cookie，获取结构化 JSON |
 | 图表数据 | React Fiber 树提取 | 从 echarts 图表中提取原始数据 |
 
-### 反检测
+### 操作边界
 
-- `playwright-extra` + stealth 插件隐藏自动化特征
-- 持久化浏览器上下文保留真实指纹
-- 随机延迟 + 逐字输入模拟人类节奏
-- 主动关闭弹窗、拒绝地理位置权限
+- 使用标准 Playwright，不注入 stealth 插件或隐藏自动化特征。
+- 以明确的页面状态和可验证结果作为操作依据。
+- AI 默认只读、生成草稿和分析；公开发布、评论回复、点赞需要人工确认。
 
 ## 项目结构
 
@@ -166,9 +165,23 @@ npx toutiao-ops auth list
 
 ## 环境要求
 
-- Node.js >= 18
+- Node.js >= 22.13.0
 - macOS / Linux / Windows
 - 首次登录需要显示器环境（扫码），后续可 `--headless` 运行
+
+## 本地 MCP 服务（AI 运营接入）
+
+仓库新增独立的 `mcp-service/`，通过 MCP stdio 将现有 CLI 能力接入 AI 客户端，不替换原有 Playwright 执行层。
+
+```bash
+# 先完成现有 CLI 的依赖和浏览器安装
+cd cli && npm install && npx playwright install chromium
+
+# 安装并启动 MCP 服务
+cd ../mcp-service && npm install && npm start
+```
+
+MCP 服务提供账号状态、热点、作品、评论只读查询和数据分析工具，并可将文章、视频、微头条保存为平台草稿。**正式公开发布仍由用户在头条创作者平台审核并手动完成**。详细配置见 [mcp-service/README.md](mcp-service/README.md)，架构和分期任务见 [docs/MCP-ARCHITECTURE.md](docs/MCP-ARCHITECTURE.md)。
 
 ## License
 

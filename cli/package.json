@@ -1,15 +1,14 @@
 {
   "name": "@openclaw-cn/toutiao-ops",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "type": "module",
-  "description": "今日头条创作者平台运营自动化 CLI — 支持多账号管理、文章/视频/微头条发布、评论管理、数据分析、创作灵感获取",
+  "description": "Local-first AI operations workspace for Toutiao creators",
   "keywords": [
     "toutiao",
     "头条号",
     "今日头条",
     "自媒体",
-    "自动化",
-    "browser-automation",
+    "ai-operations",
     "playwright",
     "openclaw"
   ],
@@ -17,7 +16,10 @@
   "author": "OpenClaw-CN",
   "repository": {
     "type": "git",
-    "url": "https://github.com/jiulingyun/toutiao-ops"
+    "url": "https://github.com/xinghunbuxiu/toutiao-ops"
+  },
+  "engines": {
+    "node": ">=22.13.0"
   },
   "publishConfig": {
     "access": "public"
@@ -31,13 +33,12 @@
   ],
   "scripts": {
     "start": "node index.js",
+    "test": "node --test",
     "postinstall": "npx playwright install chromium || true"
   },
   "dependencies": {
     "commander": "^12.1.0",
     "marked": "^17.0.5",
-    "playwright": "^1.50.0",
-    "playwright-extra": "^4.3.6",
-    "puppeteer-extra-plugin-stealth": "^2.11.2"
+    "playwright": "^1.50.0"
   }
 }

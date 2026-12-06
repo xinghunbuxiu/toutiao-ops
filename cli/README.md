@@ -2,7 +2,7 @@
 
 今日头条创作者平台全流程运营自动化 CLI 工具。
 
-基于 Playwright 浏览器自动化，支持多账号管理，覆盖内容发布、评论互动、数据分析全链路。发布操作模拟真人行为，数据操作复用浏览器会话调用平台 API。
+基于标准 Playwright 浏览器自动化，支持多账号管理，覆盖内容发布、评论管理、数据分析全链路。公开发布、评论回复和点赞需要在交互终端明确输入 YES 确认；非交互调用默认拒绝这些操作。
 
 [![npm version](https://img.shields.io/npm/v/@openclaw-cn/toutiao-ops)](https://www.npmjs.com/package/@openclaw-cn/toutiao-ops)
 [![license](https://img.shields.io/npm/l/@openclaw-cn/toutiao-ops)](./LICENSE)
@@ -212,3 +212,26 @@ toutiao-ops inspiration --type hotspot           # 热点推荐
 ## License
 
 MIT
+
+
+## 本地运营工作流（Node.js 22.13+）
+
+\`\`\`bash
+# 初始化本地 SQLite 工作区
+toutiao-ops workflow init
+
+# 创建内容任务
+toutiao-ops workflow task create --type content --title "本周选题"
+
+# 将正文保存为本地草稿并进入审核队列
+toutiao-ops workflow draft-save --task-id <任务ID> --kind article --title "文章标题" --content-file ./article.md
+
+# 查看待审核内容和草稿
+toutiao-ops workflow review list
+toutiao-ops workflow draft-show --task-id <任务ID>
+
+# 审核动作只记录本地审批，不会自动发布
+toutiao-ops workflow review approve --task-id <任务ID> --reviewer "本人"
+\`\`\`
+
+本地工作区位于 \`~/.toutiao-ops/workspace/\`。浏览器会话仍隔离保存在 \`~/.toutiao-ops/accounts/<account>/\`。内容版本变化后，旧审批自动失效。
