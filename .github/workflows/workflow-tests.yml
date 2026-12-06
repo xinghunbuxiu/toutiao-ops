@@ -1,0 +1,19 @@
+name: Workflow tests
+
+on:
+  push:
+    branches:
+      - main
+      - feat/ai-ops-foundation
+  pull_request:
+
+jobs:
+  workflow-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.0'
+      - name: Run local workflow tests
+        run: node --test cli/test/*.test.js
