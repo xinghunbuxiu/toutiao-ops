@@ -39,8 +39,6 @@
   "dependencies": {
     "commander": "^12.1.0",
     "marked": "^17.0.5",
-    "playwright": "^1.50.0",
-    "playwright-extra": "^4.3.6",
-    "puppeteer-extra-plugin-stealth": "^2.11.2"
+    "playwright": "^1.50.0"
   }
 }
