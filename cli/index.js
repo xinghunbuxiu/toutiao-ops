@@ -16,6 +16,7 @@ import {
   createTask,
   listTasks,
   saveDraft,
+  getLatestDraft,
   listReviewQueue,
   decideReview,
 } from './src/workspace.js';
@@ -94,10 +95,16 @@ workflow
   .option('--content-file <path>', '从文件读取正文')
   .option('--media <json>', '素材引用 JSON 数组')
   .option('--metadata <json>', '内容元数据 JSON 对象')
-  .action((opts) => {
+  .action((opts) => runLocal(() => {
     const content = opts.contentFile ? readFileSync(opts.contentFile, 'utf8') : (opts.content || '');
-    return runLocal(saveDraft, { ...opts, content });
-  });
+    return saveDraft({ ...opts, content });
+  }, {}));
+
+workflow
+  .command('draft-show')
+  .description('查看任务的最新草稿内容')
+  .requiredOption('--task-id <id>', '任务 ID')
+  .action((opts) => runLocal(() => getLatestDraft(opts.taskId), {}));
 
 const review = workflow.command('review').description('人工审核队列');
 review
