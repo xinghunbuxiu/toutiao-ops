@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -173,14 +173,13 @@ export function saveDraft(options = {}) {
       throw new Error(`cannot add a draft to task in status: ${task.status}`);
     }
 
-    const latest = db.prepare(
-      'SELECT MAX(version) AS version FROM content_drafts WHERE task_id = ?'
-    ).get(taskId);
-    const version = (latest?.version || 0) + 1;
-    const timestamp = now();
-
     db.exec('BEGIN IMMEDIATE');
     try {
+      const latest = db.prepare(
+        'SELECT MAX(version) AS version FROM content_drafts WHERE task_id = ?'
+      ).get(taskId);
+      const version = (latest?.version || 0) + 1;
+      const timestamp = now();
       db.prepare(`
         INSERT INTO content_drafts
           (task_id, version, content_type, title, body, media_json, metadata_json, content_hash, created_at)
@@ -190,14 +189,17 @@ export function saveDraft(options = {}) {
         UPDATE operations_tasks SET status = 'pending_review', updated_at = ? WHERE id = ?
       `).run(timestamp, taskId);
       db.exec('COMMIT');
+
+      const draftDir = join(paths.drafts, taskId, String(version));
+      mkdirSync(draftDir, { recursive: true });
+      writeFileSync(join(draftDir, 'draft.json'), JSON.stringify({
+        taskId, version, kind: contentType, title, body, media, metadata, contentHash, createdAt: timestamp,
+      }, null, 2), { mode: 0o600 });
+      return { taskId, version, kind: contentType, title, contentHash, status: 'pending_review', draftDirectory: draftDir };
     } catch (error) {
-      db.exec('ROLLBACK');
+      try { db.exec('ROLLBACK'); } catch {}
       throw error;
     }
-
-    const draftDir = join(paths.drafts, taskId, String(version));
-    mkdirSync(draftDir, { recursive: true });
-    return { taskId, version, kind: contentType, title, contentHash, status: 'pending_review', draftDirectory: draftDir };
   } finally {
     db.close();
   }
@@ -283,6 +285,35 @@ export function decideReview(options = {}) {
       db.exec('ROLLBACK');
       throw error;
     }
+  } finally {
+    db.close();
+  }
+}
+
+
+export function getLatestDraft(taskId, options = {}) {
+  const id = requireText(taskId, 'taskId');
+  const { db } = openWorkspaceDatabase(options.workspaceDir);
+  try {
+    const row = db.prepare(`
+      SELECT task_id, version, content_type, title, body, media_json,
+             metadata_json, content_hash, created_at
+      FROM content_drafts
+      WHERE task_id = ?
+      ORDER BY version DESC LIMIT 1
+    `).get(id);
+    if (!row) return null;
+    return {
+      taskId: row.task_id,
+      version: row.version,
+      kind: row.content_type,
+      title: row.title,
+      content: row.body,
+      media: JSON.parse(row.media_json),
+      metadata: JSON.parse(row.metadata_json),
+      contentHash: row.content_hash,
+      createdAt: row.created_at,
+    };
   } finally {
     db.close();
   }
