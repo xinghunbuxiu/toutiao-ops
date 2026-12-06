@@ -10,6 +10,15 @@ import { listComments, replyComment, likeComment } from './src/comment-manage.js
 import { getWorksAnalytics, getFansAnalytics, getIncomeAnalytics, getContentDetail } from './src/analytics.js';
 import { listInspiration } from './src/inspiration.js';
 import { checkForUpdates } from './src/update-check.js';
+import { readFileSync } from 'node:fs';
+import {
+  initWorkspace,
+  createTask,
+  listTasks,
+  saveDraft,
+  listReviewQueue,
+  decideReview,
+} from './src/workspace.js';
 
 const program = new Command();
 
@@ -50,6 +59,74 @@ auth
   .action(async () => {
     await run(listAccounts, {});
   });
+
+
+// ── local workflow workspace ──
+const workflow = program.command('workflow').description('本地 AI 运营任务与人工审核工作流');
+
+workflow
+  .command('init')
+  .description('初始化本地运营工作区和 SQLite 数据库')
+  .action(() => runLocal(initWorkspace, {}));
+
+const task = workflow.command('task').description('运营任务管理');
+task
+  .command('create')
+  .description('创建运营任务')
+  .requiredOption('--type <type>', '任务类型: content / comment / analytics / research')
+  .requiredOption('--title <title>', '任务标题')
+  .option('--account <name>', '目标头条账号（默认使用全局 --account）')
+  .action((opts) => runLocal(createTask, { ...opts, account: opts.account || program.opts().account }));
+
+task
+  .command('list')
+  .description('列出运营任务')
+  .option('--status <status>', '按状态筛选')
+  .action((opts) => runLocal(listTasks, opts));
+
+workflow
+  .command('draft-save')
+  .description('保存内容草稿并送入人工审核队列')
+  .requiredOption('--task-id <id>', '所属任务 ID')
+  .requiredOption('--kind <kind>', '内容类型: article / video / weitoutiao')
+  .requiredOption('--title <title>', '内容标题')
+  .option('--content <content>', '正文内容')
+  .option('--content-file <path>', '从文件读取正文')
+  .option('--media <json>', '素材引用 JSON 数组')
+  .option('--metadata <json>', '内容元数据 JSON 对象')
+  .action((opts) => {
+    const content = opts.contentFile ? readFileSync(opts.contentFile, 'utf8') : (opts.content || '');
+    return runLocal(saveDraft, { ...opts, content });
+  });
+
+const review = workflow.command('review').description('人工审核队列');
+review
+  .command('list')
+  .description('查看待审核内容')
+  .action(() => runLocal(listReviewQueue, {}));
+
+review
+  .command('approve')
+  .description('批准当前草稿版本（仅记录审批，不会发布）')
+  .requiredOption('--task-id <id>', '任务 ID')
+  .requiredOption('--reviewer <name>', '审核人')
+  .action((opts) => runLocal(decideReview, { ...opts, decision: 'approved' }));
+
+review
+  .command('request-changes')
+  .description('退回修改')
+  .requiredOption('--task-id <id>', '任务 ID')
+  .requiredOption('--reviewer <name>', '审核人')
+  .requiredOption('--reason <text>', '退回原因')
+  .action((opts) => runLocal(decideReview, { ...opts, decision: 'needs_revision' }));
+
+review
+  .command('reject')
+  .description('拒绝当前草稿')
+  .requiredOption('--task-id <id>', '任务 ID')
+  .requiredOption('--reviewer <name>', '审核人')
+  .requiredOption('--reason <text>', '拒绝原因')
+  .action((opts) => runLocal(decideReview, { ...opts, decision: 'rejected' }));
 
 // ── publish ──
 const publish = program.command('publish');
@@ -218,6 +295,16 @@ async function run(fn, subOpts) {
     await updateCheck.catch(() => {});
     console.error(JSON.stringify({ error: err.message, stack: err.stack }, null, 2));
     process.exit(1);
+  }
+}
+
+function runLocal(fn, opts) {
+  try {
+    const result = fn(opts);
+    console.log(JSON.stringify(result, null, 2));
+  } catch (err) {
+    console.error(JSON.stringify({ error: err.message }, null, 2));
+    process.exitCode = 1;
   }
 }
 
