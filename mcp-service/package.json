@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Local MCP server for the toutiao-ops CLI",
   "engines": {
-    "node": ">=18"
+    "node": ">=22.13.0"
   },
   "scripts": {
     "start": "node src/server.js",
