@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 
 import { Command } from 'commander';
+import { createInterface } from 'node:readline/promises';
+import { assertHumanApproval } from './src/approval-guard.js';
 import { checkLogin, doLogin, doLogout, listAccounts } from './src/auth.js';
 import { publishArticle } from './src/publish-article.js';
 import { publishVideo } from './src/publish-video.js';
@@ -294,6 +296,23 @@ async function run(fn, subOpts) {
   try {
     const globalOpts = program.opts();
     const opts = { ...subOpts, account: globalOpts.account };
+    const publicPublish = [publishArticle, publishVideo, publishWeitoutiao].includes(fn) && !opts.draft;
+    const commentMutation = [replyComment, likeComment].includes(fn);
+    if (publicPublish || commentMutation) {
+      const action = publicPublish ? '公开发布内容' : (fn === replyComment ? '回复评论' : '点赞评论');
+      if (!process.stdin.isTTY || !process.stdout.isTTY) {
+        assertHumanApproval({ action, isInteractive: false });
+      }
+      const terminal = createInterface({ input: process.stdin, output: process.stdout });
+      let answer;
+      try {
+        answer = await terminal.question(`\n即将执行：${action}。确认继续请输入 YES：`);
+      } finally {
+        terminal.close();
+      }
+      assertHumanApproval({ action, isInteractive: true, answer });
+    }
+
     const result = await fn(opts);
     await updateCheck;
     console.log(JSON.stringify(result, null, 2));
