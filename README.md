@@ -170,6 +170,20 @@ npx toutiao-ops auth list
 - macOS / Linux / Windows
 - 首次登录需要显示器环境（扫码），后续可 `--headless` 运行
 
+## 本地 MCP 服务（AI 运营接入）
+
+仓库新增独立的 `mcp-service/`，通过 MCP stdio 将现有 CLI 能力接入 AI 客户端，不替换原有 Playwright 执行层。
+
+```bash
+# 先完成现有 CLI 的依赖和浏览器安装
+cd cli && npm install && npx playwright install chromium
+
+# 安装并启动 MCP 服务
+cd ../mcp-service && npm install && npm start
+```
+
+MCP 服务提供账号状态、热点、作品、评论只读查询和数据分析工具，并可将文章、视频、微头条保存为平台草稿。**正式公开发布仍由用户在头条创作者平台审核并手动完成**。详细配置见 [mcp-service/README.md](mcp-service/README.md)，架构和分期任务见 [docs/MCP-ARCHITECTURE.md](docs/MCP-ARCHITECTURE.md)。
+
 ## License
 
 MIT
