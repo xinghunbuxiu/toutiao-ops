@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   createTask,
   decideReview,
   getApprovedDraft,
+  getLatestDraft,
   initWorkspace,
   listReviewQueue,
   listTasks,
@@ -38,6 +39,8 @@ test('draft enters review queue and approval is bound to exact version hash', (t
     content: '第一版正文',
   });
   assert.equal(draft.status, 'pending_review');
+  assert.equal(getLatestDraft(task.id, { workspaceDir }).content, '第一版正文');
+  assert.equal(existsSync(join(draft.draftDirectory, 'draft.json')), true);
   assert.equal(listReviewQueue({ workspaceDir })[0].contentHash, draft.contentHash);
 
   const decision = decideReview({
