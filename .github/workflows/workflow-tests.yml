@@ -15,5 +15,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.13.0'
+      - name: Check JavaScript syntax
+        run: |
+          node --check cli/index.js
+          node --check cli/src/workspace.js
+          node --check cli/src/approval-guard.js
+          node --check mcp-service/src/cli.js
+          node --check mcp-service/src/server.js
       - name: Run local workflow tests
         run: node --test cli/test/*.test.js
