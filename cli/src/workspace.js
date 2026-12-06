@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -44,12 +44,13 @@ export function getWorkspacePaths(workspaceDir = DEFAULT_WORKSPACE) {
 
 export function openWorkspaceDatabase(workspaceDir = DEFAULT_WORKSPACE) {
   const paths = getWorkspacePaths(workspaceDir);
-  mkdirSync(join(paths.root, 'db'), { recursive: true });
+  mkdirSync(join(paths.root, 'db'), { recursive: true, mode: 0o700 });
   for (const dir of [paths.drafts, paths.media, paths.exports, paths.logs]) {
-    mkdirSync(dir, { recursive: true });
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
   }
 
   const db = new DatabaseSync(paths.database);
+  try { chmodSync(paths.database, 0o600); } catch {}
   db.exec('PRAGMA foreign_keys = ON;');
   db.exec('PRAGMA busy_timeout = 5000;');
   db.exec(`
