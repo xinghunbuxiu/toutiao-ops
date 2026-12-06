@@ -4,7 +4,7 @@ A local stdio MCP server that exposes the existing `cli/` capabilities to an AI 
 
 ## Requirements
 
-- Node.js 18+
+- Node.js 22.13+
 - Existing repository checkout with `cli/`
 - A Toutiao creator account logged in locally
 
